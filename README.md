@@ -3,6 +3,8 @@ This project is a tool to periodically randomize your desktop wallpaper! Persona
 
 This Rust rewrite will compile to low level binaries and boast a far more efficient architecture. 
 
+Initially this project is going to target Windows, but I have plans to generalize to other OSes later.
+
 The app will consist of the following elements:
 - [Background Randomizer](#background-randomizer)
 - [Watchdog/Scheduler](#watchdogscheduler)
