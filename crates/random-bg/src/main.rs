@@ -4,16 +4,17 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::error::Error;
 
+use config_parser::Config;
+
 fn main() -> Result<(), Box<dyn Error>> {
     //Read Config (Will eventually include options other than directory, such as API calls)
-    let wallpaper_mode = wallpaper::Mode::Crop; // Placeholder for wallpaper mode
-    let directory = r"path\to\directory"; // Placeholder for directory path
+    let config = Config::load("config.toml")?; //TODO Use dir crate later for appdata directories
 
     //Get random image
-    match get_random_image_dir(Path::new(directory))? { //Display image if found
+    match get_random_image_dir(&config.directory)? { //Display image if found
         Some(image_path) => {
             println!("Random image: {}", image_path.display());
-            apply_wallpaper(&image_path, wallpaper_mode)?;
+            apply_wallpaper(&image_path, config.wallpaper_mode)?;
         }
         None => eprintln!("No images found in directory"),
     };

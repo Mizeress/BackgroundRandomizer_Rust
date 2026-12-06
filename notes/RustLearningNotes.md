@@ -47,3 +47,7 @@ return images[randomIndex]
 - `PathBuf`: An owned, editable file path (similar to `String`).
 - `&Path`: A temporary, read-only view into a path (similar to `&str`). Since `is_valid_extension` and `apply_wallpaper` only read the path, they borrow `&Path` instead of taking ownership.
 - `<P: AsRef<Path>>`: Makes a function generic so it accepts anything that can be viewed as a path (`&Path`, `PathBuf`, `String`, or `&str`).
+
+## Structs and Impls
+- A Struct is a pretty simple set of typed data values
+- an impl attaches functions/methods to a struct, essentially allowing us to build up a Class

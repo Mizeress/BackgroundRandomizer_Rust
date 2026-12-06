@@ -6,3 +6,4 @@ edition = "2024"
 [dependencies]
 rand = "0.10.4"
 wallpaper = "3.2.0"
+config-parser = { path = "../config-parser" }
