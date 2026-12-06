@@ -1,3 +1,4 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use rand::seq::IteratorRandom;
 use std::fs;
 use std::io;
@@ -8,7 +9,8 @@ use config_parser::Config;
 
 fn main() -> Result<(), Box<dyn Error>> {
     //Read Config (Will eventually include options other than directory, such as API calls)
-    let config = Config::load("config.toml")?; //TODO Use dir crate later for appdata directories
+    let config_path = Config::default_path()?;
+    let config = Config::load(config_path)?;
 
     //Get random image
     match get_random_image_dir(&config.directory)? { //Display image if found

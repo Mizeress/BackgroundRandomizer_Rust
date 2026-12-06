@@ -43,4 +43,10 @@ impl Config {
             interval_minutes: raw_config.interval_minutes,
         })
     }
+
+    pub fn default_path() -> Result<PathBuf, Box<dyn Error>> {
+        let config_dir = dirs::config_dir()
+            .ok_or("Could not determine OS config directory")?;
+        Ok(config_dir.join("random-bg").join("config.toml"))
+    }
 }

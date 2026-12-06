@@ -51,3 +51,6 @@ return images[randomIndex]
 ## Structs and Impls
 - A Struct is a pretty simple set of typed data values
 - an impl attaches functions/methods to a struct, essentially allowing us to build up a Class
+
+## Scoping
+- The `mod` keyword creates a codeblock with its own scope - like an internal package

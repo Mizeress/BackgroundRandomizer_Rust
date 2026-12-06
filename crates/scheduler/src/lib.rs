@@ -1,7 +1,7 @@
 use std::error::Error;
 use std::path::Path;
 
-pub fn update_scheduler(target_exe: &Path, interval_minutes: u32) -> Result<(), Box<dyn Error>> {
+pub fn update_schedule(target_exe: &Path, interval_minutes: u32) -> Result<(), Box<dyn Error>> {
     if interval_minutes == 0 {
         return Err("interval_minutes must be greater than 0".into());
     }
@@ -19,6 +19,9 @@ mod platform {
     use std::error::Error;
     use std::path::Path;
     use std::process::Command;
+    use std::os::windows::process::CommandExt;
+
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
 
     pub fn update_schedule(target_exe: &Path, interval_minutes: u32) -> Result<(), Box<dyn Error>> {
         let exe_str = target_exe.to_str().ok_or("Target executable invalid")?;
@@ -29,6 +32,7 @@ mod platform {
 
         //Build and run the command to schedule the task
         let output = Command::new("schtasks")
+            .creation_flags(CREATE_NO_WINDOW)
             .args([
                 "/Create",
                 "/TN", //Task Name

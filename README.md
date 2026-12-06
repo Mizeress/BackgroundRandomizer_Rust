@@ -1,32 +1,92 @@
 # Desktop Background Randomizer
-This project is a tool to periodically randomize your desktop wallpaper! Personally, I find picking and using one wallpaper to be a difficult choice, and often a little boring. I like my wallpaper to be randomized periodically. So, I wrote a Java application to handle this for me. However, that application was innefficient and was constantly running the JVM on my machine. So, I decided to rewrite it in Rust.
 
-This Rust rewrite will compile to low level binaries and boast a far more efficient architecture. 
+This project is a lightweight tool to periodically randomize your desktop wallpaper. Picking and sticking with a single wallpaper gets a little boring, so I originally wrote a Java application to handle rotating it automatically. However, keeping the JVM running constantly in the background was heavier than necessary—so I rewrote it in Rust.
 
-Initially this project is going to target Windows, but I have plans to generalize to other OSes later.
+This Rust rewrite compiles to native, low-footprint binaries and uses an event-driven architecture instead of polling or idling in memory. Currently, scheduling targets **Windows** (via Windows Task Scheduler), with cross-platform support for **Linux** and **macOS** planned.
 
-The app will consist of the following elements:
-- [Background Randomizer](#background-randomizer)
-- [Watchdog/Scheduler](#watchdogscheduler)
-- [Config Parser](#config-parser)
-- [Config Manager](#config-manager)
+## Architecture
 
-## Background Randomizer
-**Package:** `random-bg`
+The workspace is split into focused binaries and shared internal libraries:
 
-The Background Randomizer is a binary triggered on a schedule by the OS. When called, itt will read the active config, select a random image according to the rules specified, apply it as the desktop wallpaper, and exit. 
+- [Background Randomizer (`random-bg`)](#background-randomizer)
+- [Watchdog Daemon (`daemon`)](#watchdog-daemon)
+- [Scheduler (`scheduler`)](#scheduler)
+- [Config Parser (`config-parser`)](#config-parser)
+- [Config Manager (`TBD`)](#config-manager)
 
-## Watchdog/Scheduler
-**Package:** `TBD`
+### Background Randomizer
+**Package:** `random-bg` (Binary)
 
-A lightweight background daemon that hooks into native OS file-system events to watch for changes to the configuration file. When a valid update is detected, it automatically creates or updates the native OS scheduled task (e.g., Windows Task Scheduler or `systemd` user timers) to run `random-bg` at the configured interval.
+A one-shot executable triggered on a schedule by the OS. When invoked, it reads the active `config.toml`, selects a random valid image (`jpg`, `jpeg`, `png`, `bmp`, `gif`) from the configured directory, applies it as the desktop wallpaper using the configured scaling mode, and exits immediately.
 
-## Config Parser
-**Package:** `TBD`
+### Watchdog Daemon
+**Package:** `daemon` (Binary)
 
-A shared internal library that serves as the single source of truth for configuration handling. It provides cross-platform config path resolution, default file generation, and strongly-typed TOML parsing and validation for the other binaries in the workspace.
+A lightweight background process that hooks into native OS file-system events (`notify`) to watch `config.toml` for changes. On startup—and whenever a valid edit is saved—it automatically invokes `scheduler` to sync the OS task schedule.
 
-## Config Manager
-**Package:** `TBD`
+### Scheduler
+**Package:** `scheduler` (Library)
 
-The Config Manager is a convenience tool to handle updating the config file safely and easily through a UI. 
+An internal library responsible for creating and updating the OS-level scheduled task (`schtasks` on Windows) that triggers `random-bg` at the configured interval.
+
+### Config Parser
+**Package:** `config-parser` (Library)
+
+A shared internal library that serves as the single source of truth for configuration handling. It resolves the OS-standard config directory (`dirs`), parses `config.toml` via `serde` and `toml`, and validates fields into strongly-typed Rust structures.
+
+### Config Manager
+**Package:** `TBD` *(Planned)*
+
+A convenience UI tool for safely editing and managing `config.toml`.
+
+---
+
+## Configuration
+
+Both `random-bg` and `daemon` look for `config.toml` in your OS's standard configuration directory:
+- **Windows:** `%APPDATA%\random-bg\config.toml` (`C:\Users\<User>\AppData\Roaming\random-bg\config.toml`)
+- **Linux:** `~/.config/random-bg/config.toml`
+- **macOS:** `~/Library/Application Support/random-bg/config.toml`
+
+### Example `config.toml`
+```toml
+directory = 'C:\Users\YourName\Pictures\Wallpapers'
+wallpaper_mode = "crop" # Options: center, crop, fit, span, stretch, tile
+interval_minutes = 30
+```
+
+---
+
+## Build & Run
+
+### 1. Build the Workspace
+Build both `random-bg` and `daemon` (release mode is recommended so `random-bg` runs silently without a console window on Windows):
+```bash
+cargo build --release
+```
+
+### 2. Test a One-Shot Wallpaper Change
+Run `random-bg` manually once to verify your `config.toml` and wallpaper directory work:
+```bash
+cargo run --release -p random-bg
+```
+
+### 3. Start the Watchdog Daemon
+Run `daemon` to register the scheduled task and begin watching `config.toml` for live updates:
+```bash
+cargo run --release -p daemon
+```
+*(Tip: To have the schedule update automatically on boot/login, add a shortcut to `target\release\daemon.exe` in your Windows Startup folder via `Win + R` -> `shell:startup`.)*
+
+---
+
+## Cleanup / Uninstall
+
+If you want to stop automatic wallpaper changes and remove the scheduled task from Windows:
+
+1. **Stop the daemon** if it is currently running (`Ctrl + C` in its terminal, or end `daemon.exe` in Task Manager).
+2. **Delete the Windows Scheduled Task:**
+   ```powershell
+   schtasks /Delete /TN "RandomBg" /F
+   ```
+3. *(Optional)* Remove your configuration folder at `%APPDATA%\random-bg` and delete the compiled `target/` directory with `cargo clean`.
