@@ -43,6 +43,7 @@ mod platform {
                 "MINUTE",
                 "/MO", //Modifer (how often it runs in its type)
                 &interval_str,
+                "/IT", //Run interactively in the logged-on user's desktop session
                 "/F", //Overwrite task if exists
             ])
             .output()?; //Executes the command and waits for it to return a Result<Output> with stdot and std err and status

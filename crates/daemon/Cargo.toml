@@ -7,3 +7,4 @@ edition = "2024"
 notify = "9.0.0"
 config-parser = { path = "../config-parser" }
 scheduler = { path = "../scheduler" }
+wallpaper = "3.2.0"

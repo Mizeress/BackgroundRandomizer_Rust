@@ -16,7 +16,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     match get_random_image_dir(&config.directory)? { //Display image if found
         Some(image_path) => {
             println!("Random image: {}", image_path.display());
-            apply_wallpaper(&image_path, config.wallpaper_mode)?;
+            apply_wallpaper(&image_path)?;
         }
         None => eprintln!("No images found in directory"),
     };
@@ -46,11 +46,39 @@ fn is_valid_extension(path: &Path) -> bool {
     image_extensions.contains(&ext.to_ascii_lowercase().as_str()) // Check if the extension is valid and return true or false
 }
 
-fn apply_wallpaper(image_path: &Path, wallpaper_mode: wallpaper::Mode) -> Result<(), Box<dyn Error>> {
-    let path_str = image_path.to_str().ok_or("Invalid path")?;
+#[cfg(target_os = "windows")]
+fn apply_wallpaper(image_path: &Path) -> Result<(), Box<dyn Error>> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SystemParametersInfoW, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE, SPI_SETDESKWALLPAPER,
+    };
 
+    // Convert &Path to a null-terminated UTF-16 wide string for Windows API
+    let wide_path: Vec<u16> = image_path
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+
+    let success = unsafe {
+        SystemParametersInfoW(
+            SPI_SETDESKWALLPAPER,
+            0,
+            wide_path.as_ptr() as *mut _,
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        )
+    };
+
+    if success == 0 {
+        return Err(io::Error::last_os_error().into());
+    }
+
+    Ok(())
+}
+
+#[cfg(not(target_os = "windows"))]
+fn apply_wallpaper(image_path: &Path) -> Result<(), Box<dyn Error>> {
+    let path_str = image_path.to_str().ok_or("Invalid path")?;
     wallpaper::set_from_path(path_str)?;
-    wallpaper::set_mode(wallpaper_mode)?;
-    
     Ok(())
 }

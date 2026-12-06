@@ -7,3 +7,9 @@ edition = "2024"
 rand = "0.10.4"
 wallpaper = "3.2.0"
 config-parser = { path = "../config-parser" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(not(windows))'.dependencies]
+wallpaper = "3"

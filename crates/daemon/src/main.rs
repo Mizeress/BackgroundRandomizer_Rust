@@ -32,6 +32,7 @@ fn find_random_bg_exe() -> Result<PathBuf, Box<dyn Error>> {
 
 fn sync_schedule(config_path: &Path, target_exe: &Path) -> Result<(), Box<dyn Error>> {
     let config = Config::load(config_path)?;
+    wallpaper::set_mode(config.wallpaper_mode)?;
     scheduler::update_schedule(target_exe, config.interval_minutes)?;
     println!(
         "Schedule synced: running every {} minute(s).",
