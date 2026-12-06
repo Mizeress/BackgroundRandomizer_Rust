@@ -7,11 +7,13 @@ use std::path::{Path, PathBuf};
 struct RawConfig {
     directory: String,
     wallpaper_mode: String,
+    interval_minutes: u32,
 }
 
 pub struct Config {
     pub directory: PathBuf,
     pub wallpaper_mode: wallpaper::Mode,
+    pub interval_minutes: u32,
 }
 
 impl Config {
@@ -33,9 +35,12 @@ impl Config {
             _ => return Err("Invalid wallpaper mode in config".into()),
         };
 
+        println!("Config loaded: directory = {}, wallpaper_mode = {:?}, interval_minutes = {}", raw_config.directory, wallpaper_mode, raw_config.interval_minutes);
+
         Ok(Config {
             directory: PathBuf::from(raw_config.directory),
             wallpaper_mode,
+            interval_minutes: raw_config.interval_minutes,
         })
     }
 }
