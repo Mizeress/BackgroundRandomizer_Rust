@@ -2,20 +2,21 @@ use rand::seq::IteratorRandom;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::error::Error;
 
-fn main() -> io::Result<()> {
-    //Read Config
-    let random_strategy = "directory"; // Placeholder for random strategy
+fn main() -> Result<(), Box<dyn Error>> {
+    //Read Config (Will eventually include options other than directory, such as API calls)
+    let wallpaper_mode = wallpaper::Mode::Crop; // Placeholder for wallpaper mode
     let directory = r"path\to\directory"; // Placeholder for directory path
 
     //Get random image
     match get_random_image_dir(Path::new(directory))? { //Display image if found
-        Some(image_path) => println!("Random image: {}", image_path.display()),
+        Some(image_path) => {
+            println!("Random image: {}", image_path.display());
+            apply_wallpaper(&image_path, wallpaper_mode)?;
+        }
         None => eprintln!("No images found in directory"),
     };
-
-    //Apply wallpaper
-    // apply_wallpaper(&imagePath);
 
     Ok(())
 }
@@ -42,6 +43,11 @@ fn is_valid_extension(path: &Path) -> bool {
     image_extensions.contains(&ext.to_ascii_lowercase().as_str()) // Check if the extension is valid and return true or false
 }
 
-fn apply_wallpaper(image_path: &Path) {
-    //Apply wallpaper using image path
+fn apply_wallpaper(image_path: &Path, wallpaper_mode: wallpaper::Mode) -> Result<(), Box<dyn Error>> {
+    let path_str = image_path.to_str().ok_or("Invalid path")?;
+
+    wallpaper::set_from_path(path_str)?;
+    wallpaper::set_mode(wallpaper_mode)?;
+    
+    Ok(())
 }
