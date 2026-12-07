@@ -9,7 +9,7 @@ This Rust rewrite compiles to native, low-footprint binaries and uses an event-d
 The workspace is split into focused binaries and shared internal libraries:
 
 - [Background Randomizer (`random-bg`)](#background-randomizer)
-- [Watchdog Daemon (`daemon`)](#watchdog-daemon)
+- [Watchdog Daemon (`random-bg-daemon`)](#watchdog-daemon)
 - [Scheduler (`scheduler`)](#scheduler)
 - [Config Parser (`config-parser`)](#config-parser)
 - [Config Manager (`TBD`)](#config-manager)
@@ -17,12 +17,12 @@ The workspace is split into focused binaries and shared internal libraries:
 ### Background Randomizer
 **Package:** `random-bg` (Binary)
 
-A one-shot executable triggered on a schedule by the OS. When invoked, it reads the active `config.toml`, selects a random valid image (`jpg`, `jpeg`, `png`, `bmp`, `gif`) from the configured directory, applies it as the desktop wallpaper using the configured scaling mode, and exits immediately.
+A one-shot executable triggered on a schedule by the OS. When invoked, it reads the active `config.toml`, selects a random valid image (`jpg`, `jpeg`, `png`, `bmp`, `gif`) from the configured directory, applies it as the desktop wallpaper, and exits immediately.
 
 ### Watchdog Daemon
-**Package:** `daemon` (Binary)
+**Package:** `random-bg-daemon` (Binary)
 
-A lightweight background process that hooks into native OS file-system events (`notify`) to watch `config.toml` for changes. On startup—and whenever a valid edit is saved—it automatically invokes `scheduler` to sync the OS task schedule.
+A lightweight background process that hooks into native OS file-system events (`notify`) to watch `config.toml` for changes. On startup—and whenever a valid edit is saved—it applies the wallpaper scaling mode and invokes `scheduler` to sync the OS task schedule.
 
 ### Scheduler
 **Package:** `scheduler` (Library)
@@ -32,7 +32,7 @@ An internal library responsible for creating and updating the OS-level scheduled
 ### Config Parser
 **Package:** `config-parser` (Library)
 
-A shared internal library that serves as the single source of truth for configuration handling. It resolves the OS-standard config directory (`dirs`), parses `config.toml` via `serde` and `toml`, and validates fields into strongly-typed Rust structures.
+A shared internal library that serves as the single source of truth for configuration handling. It resolves the OS-standard config directory (`dirs`), auto-generates a default `config.toml` if one doesn't exist yet, parses TOML via `serde` and `toml`, and validates fields into strongly-typed Rust structures.
 
 ### Config Manager
 **Package:** `TBD` *(Planned)*
@@ -43,7 +43,7 @@ A convenience UI tool for safely editing and managing `config.toml`.
 
 ## Configuration
 
-Both `random-bg` and `daemon` look for `config.toml` in your OS's standard configuration directory:
+Both `random-bg` and `random-bg-daemon` look for `config.toml` in your OS's standard configuration directory. If the file does not exist yet, a default `config.toml` pointing to your system `Pictures` folder is generated automatically on first run:
 - **Windows:** `%APPDATA%\random-bg\config.toml` (`C:\Users\<User>\AppData\Roaming\random-bg\config.toml`)
 - **Linux:** `~/.config/random-bg/config.toml`
 - **macOS:** `~/Library/Application Support/random-bg/config.toml`
@@ -57,36 +57,37 @@ interval_minutes = 30
 
 ---
 
-## Build & Run
+## Build, Install & Run
 
-### 1. Build the Workspace
-Build both `random-bg` and `daemon` (release mode is recommended so `random-bg` runs silently without a console window on Windows):
+This project uses [`just`](https://github.com) to automate building, installing, and managing the background service. (If you don't have `just` installed yet, run `cargo install just`.)
+
+### Full Setup (Recommended)
+Build release binaries, copy them to `%LOCALAPPDATA%\random-bg` (or `~/.local/bin`), add `random-bg-daemon` to your system startup, and launch it immediately:
 ```bash
-cargo build --release
+just enable
 ```
 
-### 2. Test a One-Shot Wallpaper Change
-Run `random-bg` manually once to verify your `config.toml` and wallpaper directory work:
-```bash
-cargo run --release -p random-bg
-```
+### Available `just` Recipes
+- **`just build`** — Compiles release binaries in `target/release/`.
+- **`just install`** — Stops any running `random-bg-daemon` instance, builds release binaries, and copies them to the install directory.
+- **`just enable`** — Runs `install`, creates a boot/login startup shortcut (`BackgroundRandomizer.lnk` on Windows), and starts `random-bg-daemon`.
+- **`just clean`** — Removes Cargo build artifacts (`cargo clean`).
+- **`just uninstall`** — Stops `random-bg-daemon`, deletes the scheduled task, removes the startup shortcut, and deletes the installed binaries and `config.toml`.
 
-### 3. Start the Watchdog Daemon
-Run `daemon` to register the scheduled task and begin watching `config.toml` for live updates:
-```bash
-cargo run --release -p daemon
-```
-*(Tip: To have the schedule update automatically on boot/login, add a shortcut to `target\release\daemon.exe` in your Windows Startup folder via `Win + R` -> `shell:startup`.)*
+### Manual Testing (Without Installing)
+- **Trigger a one-shot wallpaper change:** `cargo run --release -p random-bg`
+- **Run the daemon in the foreground:** `cargo run --release -p random-bg-daemon`
 
 ---
 
 ## Cleanup / Uninstall
 
-If you want to stop automatic wallpaper changes and remove the scheduled task from Windows:
+To completely remove the background service, scheduled task, startup entry, installed binaries, and configuration files:
+```bash
+just uninstall
+```
 
-1. **Stop the daemon** if it is currently running (`Ctrl + C` in its terminal, or end `daemon.exe` in Task Manager).
-2. **Delete the Windows Scheduled Task:**
-   ```powershell
-   schtasks /Delete /TN "RandomBg" /F
-   ```
-3. *(Optional)* Remove your configuration folder at `%APPDATA%\random-bg` and delete the compiled `target/` directory with `cargo clean`.
+To also remove compiled build artifacts from this repository:
+```bash
+just clean
+```

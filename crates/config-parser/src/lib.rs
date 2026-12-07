@@ -1,9 +1,9 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 struct RawConfig {
     directory: String,
     wallpaper_mode: String,
@@ -18,6 +18,16 @@ pub struct Config {
 
 impl Config {
     pub fn load<P: AsRef<Path>>(path: P) -> Result<Self, Box<dyn Error>> {
+        let path = path.as_ref();
+
+        if !path.exists() {
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            let default_toml = toml::to_string_pretty(&RawConfig::default())?;
+            fs::write(path, default_toml)?;
+        }
+
         // Read file contents
         let contents = fs::read_to_string(path)?;
 
@@ -48,5 +58,21 @@ impl Config {
         let config_dir = dirs::config_dir()
             .ok_or("Could not determine OS config directory")?;
         Ok(config_dir.join("random-bg").join("config.toml"))
+    }
+}
+
+impl Default for RawConfig {
+    fn default() -> Self {
+        // Uses the user's OS Pictures folder (e.g. C:\Users\<User>\Pictures) as a safe fallback
+        let default_dir = dirs::picture_dir()
+            .unwrap_or_else(|| PathBuf::from("."))
+            .to_string_lossy()
+            .into_owned();
+
+        Self {
+            directory: default_dir,
+            wallpaper_mode: "crop".to_string(),
+            interval_minutes: 30,
+        }
     }
 }

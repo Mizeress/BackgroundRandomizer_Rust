@@ -86,16 +86,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
-name = "daemon"
-version = "0.1.0"
-dependencies = [
- "config-parser",
- "notify",
- "scheduler",
- "wallpaper",
-]
-
-[[package]]
 name = "dirs"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -355,6 +345,16 @@ version = "0.1.0"
 dependencies = [
  "config-parser",
  "rand",
+ "wallpaper",
+]
+
+[[package]]
+name = "random-bg-daemon"
+version = "0.1.0"
+dependencies = [
+ "config-parser",
+ "notify",
+ "scheduler",
  "wallpaper",
 ]
 
